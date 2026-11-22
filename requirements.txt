@@ -1,0 +1,10 @@
+﻿yt-dlp[default]>=2025.10.22
+faster-whisper>=1.1.0
+av>=12,<16                  # faster-whisper breaks with PyAV 16+
+google-genai>=1.0.0
+edge-tts>=7.0.0
+opencv-python-headless>=4.10,<5
+numpy>=1.26
+pyyaml>=6.0
+python-dotenv>=1.0
+pillow>=10.0

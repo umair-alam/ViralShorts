@@ -1,0 +1,101 @@
+# ViralShorts configuration. Every value here can be left as-is.
+
+output_dir: output     # finished clips + upload kits (relative = inside the app folder)
+work_dir: work         # downloads, transcripts, caches (safe to delete)
+
+# Used by the AI commentary. Leave empty to refer to the streamer as "bro".
+streamer_name: ""
+
+# What kind of videos you clip. The AI judges moments, hooks and hashtags by this niche.
+# auto (AI works it out per video), gaming, podcast, sports, comedy, education, news,
+# cooking, fitness, tech, motivation, vlog, music
+niche: auto
+
+gemini:
+  api_key: ""                 # or put GEMINI_API_KEY=... in .env (preferred)
+  model: gemini-2.5-flash
+  window_minutes: 45          # long VODs are analysed in windows of this size
+  candidates_per_window: 6
+
+clips:
+  max_clips: 10               # best N moments per source video
+  min_score: 55               # drop AI picks scored below this (1-100)
+  # YouTube Shorts + Instagram Reels: shorter = higher completion/loop rate = more pool revenue.
+  # Keep under 60 s: a Short over 1 minute with ANY Content ID claim (e.g. GTA radio music) is blocked worldwide.
+  short: {enabled: true, min_sec: 20, max_sec: 55}
+  # TikTok Creator Rewards + Facebook: only videos over 1 minute earn, and pay rewards watch time, so the
+  # long cut tells the whole story (setup -> payoff -> reaction), up to max_sec, without padding.
+  long:  {enabled: true, min_sec: 65, max_sec: 180}
+
+transcribe:
+  model: large-v3-turbo       # GPU model; "small" is used on CPU fallback
+  cpu_model: small
+  language: en                # "" = auto-detect
+
+download:
+  # For private / login-only videos (Facebook friends-only, groups): a browser you are logged in with.
+  # firefox is most reliable on Windows; chrome/edge may need to be fully closed first. "" = off.
+  cookies_from_browser: ""
+  max_height: 2160            # download up to 4K so the vertical crop stays sharp (1440 / 1080 to save disk)
+
+signals:
+  use_live_chat: true         # download chat replay of past streams (chat spikes = hype)
+
+layout:
+  mode: dual                  # auto/blur = full gameplay over a blurred background (nothing cut)
+                              # dual = title band + full gameplay + big close-up of the action below
+                              # crop = full-screen tracking crop (cuts the sides) | split = cam on top
+  dual_zoom: 1.6              # dual layout: how much closer the bottom close-up is than the full frame
+  hide_facecam: true          # never show the streamer: a detected facecam overlay is blurred out of the gameplay
+                              # (gaming niche; with niche auto only a small corner cam; never for podcasts, vlogs...)
+  facecam: null               # force cam box in source pixels: [x, y, w, h]
+  cam_height_ratio: 0.35      # split layout: share of the 1920px height given to the cam
+  blur_zoom: 1.0              # blur layout: 1.0 = whole frame, nothing cut; 1.3 = bigger gameplay, trims the sides
+  crop_widen: 1.0             # tracking crop: 1.0 = full screen; 1.2 = keep 20% more width, thin blurred bars
+  crop_widen_below_1440p: 1.0 # same, only for 1080p-or-lower sources (e.g. 1.15 if those look too soft)
+  tracking:
+    centre_pull: 0.6          # how strongly the crop prefers the centre, where the player character usually is
+    dead_zone: 0.08           # ignore action shifts smaller than this share of the frame width (no wobble)
+    max_pan_per_sec: 0.22     # fastest pan, as a share of the frame width per second
+    wide_fraction: 0.5        # a moment counts as "spread out" if the strip catches less than this share of the action
+    wide_share: 0.4           # fall back to blur when more than this share of the clip is spread out
+
+captions:
+  font: Arial Black
+  size: 84
+  words_per_group: 3
+  color: "#FFFFFF"
+  highlight_color: "#FFE600"
+  uppercase: true
+
+commentary:
+  enabled: true
+  voice: en-US-AndrewNeural   # list voices: .venv\Scripts\edge-tts --list-voices
+  rate: "+10%"
+  reactions: true             # allow one short mid-clip reaction line
+  duck_volume: 0.22           # original audio level while the voice talks
+  voice_volume: 1.5
+
+cover:
+  enabled: true               # cover.jpg per clip: full-screen hero frame + game badge + big headline
+  badge: true                 # red game badge (e.g. GTA 6) above the headline
+  alternate: true             # also make cover_alt.jpg from a different moment
+
+discover:                     # --find "gta 6": videos going viral on YouTube now, ranked by views per hour
+  period: week                # uploaded within: hour | today | week | month | year
+  results: 20                 # how many videos to check
+  min_minutes: 3              # skip videos too short to clip
+  max_minutes: 240
+  # Every video is listed and can be clipped; its licence is shown so you can decide. You are responsible
+  # for having the rights. Creative Commons videos get the required credit added to captions automatically.
+  creative_commons_only: false  # true = search Creative Commons videos only
+  allowed_channels: []        # optional: channels that gave you permission, shown as "permit" in the list
+
+schedule:                     # writes SCHEDULE.csv + SCHEDULE.ics (calendar reminders)
+  times: ["13:00", "19:00"]   # local posting times each day (one clip per slot)
+  start: next_day             # or a date like 2026-12-01
+  continue_after_previous: true   # new videos are scheduled after earlier videos' slots
+
+render:
+  encoder: auto               # auto (NVENC if available) | h264_nvenc | libx264
+  quality: 20                 # lower = better/bigger (CRF / CQ)

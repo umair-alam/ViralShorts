@@ -1,0 +1,18 @@
+# secrets: your Gemini key lives here
+.env
+
+# local environment and caches
+.venv/
+__pycache__/
+*.pyc
+
+# downloads, transcripts and rendered clips (large, personal)
+work/
+output/
+
+# editor / OS clutter
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+*.log

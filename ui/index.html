@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ViralShorts</title>
+<style>
+:root{
+  --bg:#0e0f13; --panel:#161820; --panel2:#1d2029; --line:#2a2e3a; --text:#e9ebf1; --muted:#8d93a5;
+  --accent:#ffe600; --accent-ink:#141414; --red:#ff3b47; --green:#2fd27a; --blue:#4da3ff; --orange:#ffa23a;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif}
+a{color:var(--blue)}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:20;background:rgba(14,15,19,.92);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);display:flex;align-items:center;gap:18px;padding:10px 20px;flex-wrap:wrap}
+.logo{font-weight:900;font-size:20px;letter-spacing:.3px}
+.logo b{background:var(--accent);color:var(--accent-ink);padding:1px 7px;border-radius:6px;margin-left:2px}
+nav{display:flex;gap:4px;background:var(--panel);padding:4px;border-radius:10px;border:1px solid var(--line)}
+nav button{background:none;border:0;padding:7px 14px;border-radius:7px;cursor:pointer;color:var(--muted);font-weight:600}
+nav button.on{background:var(--panel2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.spacer{flex:1}
+.status-pill{font-size:12px;color:var(--muted)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;padding:18px 20px 120px;max-width:1500px;margin:0 auto}
+@media (max-width:1000px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.card h2{margin:0 0 12px;font-size:15px;letter-spacing:.2px}
+.card h3{margin:0 0 8px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:12px;color:var(--muted);font-weight:600}
+input[type=text],input[type=number],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:9px;
+  padding:9px 11px;outline:none;min-width:0}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+textarea{width:100%;min-height:96px;resize:vertical;font-family:Consolas,monospace;font-size:13px}
+.btn{border:1px solid var(--line);background:var(--panel2);padding:9px 14px;border-radius:9px;cursor:pointer;
+  font-weight:600;white-space:nowrap;text-decoration:none;color:var(--text);display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:#3b4152}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.danger{color:var(--red)}
+.btn.sm{padding:5px 9px;font-size:12px;border-radius:7px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:3px}
+.seg button{border:0;background:none;padding:6px 11px;border-radius:6px;cursor:pointer;color:var(--muted);font-weight:600}
+.seg button.on{background:var(--panel2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.check{display:flex;gap:8px;align-items:center;cursor:pointer;user-select:none}
+.check input{accent-color:var(--accent);width:16px;height:16px}
+.hint{font-size:12px;color:var(--muted)}
+.stack>*+*{margin-top:12px}
+.hidden{display:none!important}
+
+/* results table */
+.tablewrap{overflow-x:auto;margin-top:12px}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:hover td{background:rgba(255,255,255,.02)}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.thumb{width:120px;aspect-ratio:16/9;border-radius:7px;object-fit:cover;background:#000;display:block}
+.vtitle{font-weight:600;max-width:420px}
+.vchan{font-size:12px;color:var(--muted)}
+.hot{color:var(--accent);font-weight:800}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;border:1px solid}
+.lic-cc{color:var(--green);border-color:rgba(47,210,122,.4);background:rgba(47,210,122,.08)}
+.lic-permit{color:var(--blue);border-color:rgba(77,163,255,.4);background:rgba(77,163,255,.08)}
+.lic-std{color:var(--muted);border-color:var(--line)}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.bulk{position:sticky;bottom:54px;margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+
+/* library */
+.libgroup{margin-bottom:22px}
+.libhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.libhead h2{margin:0;font-size:16px;flex:1;min-width:200px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.clip{background:var(--panel2);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.cover{position:relative;aspect-ratio:9/16;background:#000;cursor:pointer;overflow:hidden}
+.cover img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s}
+.cover:hover img{transform:scale(1.03)}
+.cover .play{position:absolute;inset:auto 10px 10px auto;background:rgba(0,0,0,.7);border-radius:999px;padding:6px 12px;font-weight:700;font-size:12px}
+.score{position:absolute;left:10px;top:10px;background:var(--accent);color:var(--accent-ink);font-weight:900;border-radius:8px;padding:2px 8px;font-size:13px}
+.clipbody{padding:10px 11px 12px;display:flex;flex-direction:column;gap:7px;flex:1}
+.cliptitle{font-weight:700;line-height:1.3}
+.meta{font-size:12px;color:var(--muted)}
+.clip .actions{margin-top:auto}
+.empty{color:var(--muted);text-align:center;padding:40px 10px}
+
+/* side panel */
+aside .card+.card{margin-top:14px}
+.opt{display:grid;gap:12px}
+.jobs{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto}
+.job{border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;background:var(--panel2)}
+.job.sel{border-color:var(--accent)}
+.job .jl{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job .js{display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:12px;color:var(--muted)}
+.st{font-weight:700}
+.st.running{color:var(--accent)} .st.done{color:var(--green)} .st.error{color:var(--red)} .st.queued{color:var(--blue)} .st.cancelled{color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:6px;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+
+/* log drawer */
+#drawer{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#0a0b0e;border-top:1px solid var(--line);
+  transform:translateY(calc(100% - 42px));transition:transform .2s}
+#drawer.open{transform:none}
+#drawer .dh{height:42px;display:flex;align-items:center;gap:10px;padding:0 16px;cursor:pointer}
+#drawer .dh .t{font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#log{height:min(38vh,340px);overflow:auto;margin:0;padding:8px 16px 16px;font:12px/1.5 Consolas,monospace;color:#c9cfdc;white-space:pre-wrap;word-break:break-word}
+#log .e{color:#ff7b84} #log .k{color:var(--accent)} #log .d{color:var(--green)}
+
+/* modal */
+#modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:20px}
+#modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:min(980px,100%);max-height:92vh;overflow:auto;padding:16px;position:relative}
+#modal .x{position:absolute;right:10px;top:10px}
+.player{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.player video{height:min(78vh,760px);aspect-ratio:9/16;max-width:100%;background:#000;border-radius:10px}
+.kit{white-space:pre-wrap;font:12.5px/1.5 Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:12px;max-width:640px}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);
+  padding:9px 16px;border-radius:10px;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.warn{border-left:3px solid var(--orange);padding:8px 10px;background:rgba(255,162,58,.07);border-radius:6px;font-size:12px;color:#e6c79f}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Viral<b>Shorts</b></div>
+  <nav>
+    <button data-tab="find" class="on">🔥 Find viral</button>
+    <button data-tab="make">✂️ Make clips</button>
+    <button data-tab="library">🎬 Library</button>
+  </nav>
+  <div class="spacer"></div>
+  <div class="status-pill" id="statusPill"></div>
+</header>
+
+<main>
+  <section>
+    <!-- FIND -->
+    <div id="tab-find" class="stack">
+      <div class="card">
+        <h2>Find videos going viral on YouTube right now</h2>
+        <form id="findForm" class="row">
+          <div class="field" style="flex:1 1 260px">
+            <label>Search</label>
+            <input type="text" id="q" placeholder="Any topic: e.g. GTA 6 funny moments, joe rogan podcast, premier league goals, cooking hacks">
+          </div>
+          <div class="field">
+            <label>Uploaded within</label>
+            <select id="period">
+              <option value="hour">Last hour</option><option value="today">Today</option>
+              <option value="week" selected>This week</option><option value="month">This month</option>
+              <option value="year">This year</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Videos to check</label>
+            <select id="nres"><option>10</option><option selected>20</option><option>30</option><option>50</option></select>
+          </div>
+          <div class="field" style="width:118px">
+            <label>Min length (min)</label><input type="number" id="minMin" min="0" step="1">
+          </div>
+          <div class="field" style="width:118px">
+            <label>Max length (min)</label><input type="number" id="maxMin" min="1" step="1">
+          </div>
+          <label class="check" style="padding-bottom:9px"><input type="checkbox" id="ccOnly"> Creative Commons only</label>
+          <button class="btn primary" id="findBtn" type="submit">Search</button>
+        </form>
+        <div class="hint" style="margin-top:8px">Ranked by views per hour since upload. Each video's licence is shown for your information; whether you have the rights to clip it is your call.</div>
+      </div>
+
+      <div class="card" id="resultsCard">
+        <div class="row" style="align-items:center">
+          <h2 style="margin:0;flex:1" id="resultsTitle">Results</h2>
+          <span class="hint" id="resultsInfo"></span>
+        </div>
+        <div id="results"><div class="empty">Search to see what is trending.</div></div>
+        <div class="bulk hidden" id="bulk">
+          <label class="check"><input type="checkbox" id="selAll"> Select all</label>
+          <span class="hint" id="selCount">0 selected</span>
+          <div class="spacer"></div>
+          <span class="hint">Uses the options on the right →</span>
+          <button class="btn primary" id="clipSel" disabled>Process selected</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAKE -->
+    <div id="tab-make" class="stack hidden">
+      <div class="card">
+        <h2>Make clips from links or files</h2>
+        <div class="field">
+          <label>YouTube / Facebook links or video file paths — one per line</label>
+          <textarea id="sources" placeholder="https://www.youtube.com/watch?v=...&#10;D:\Videos\my stream.mp4"></textarea>
+        </div>
+        <div class="row" style="margin-top:12px;align-items:center">
+          <span class="hint">Tip: in Explorer, Shift + right-click a video → “Copy as path”, then paste here (quotes are fine).</span>
+          <div class="spacer"></div>
+          <button class="btn primary" id="makeBtn">Start</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>What each mode does</h3>
+        <div class="hint stack">
+          <div><b style="color:var(--text)">Best clips</b> — AI picks the best moments. Each gets a Shorts cut (20–55 s) and a full-story TikTok/Facebook cut (65–180 s), covers and upload kit.</div>
+          <div><b style="color:var(--text)">Whole video</b> — no clipping: the entire video (ideal for 1–3 min videos) becomes one vertical post with hook, subtitles, voice and covers.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIBRARY -->
+    <div id="tab-library" class="hidden">
+      <div class="card" style="margin-bottom:14px">
+        <div class="row" style="align-items:center">
+          <input type="text" id="libFilter" placeholder="Filter clips by title, subject, category…" style="flex:1 1 260px">
+          <select id="libSort"><option value="new">Newest first</option><option value="score">Highest score</option></select>
+          <button class="btn" id="libRefresh">↻ Refresh</button>
+          <button class="btn" id="openOut">📂 Output folder</button>
+        </div>
+      </div>
+      <div id="library"><div class="empty">Loading…</div></div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card" id="optCard">
+      <h2>Options</h2>
+      <div class="opt">
+        <div class="field"><label>Mode</label>
+          <div class="seg" id="optMode"><button data-v="clips" class="on">Best clips</button><button data-v="whole">Whole video</button></div>
+        </div>
+        <div class="field"><label>Niche <span class="muted" title="The AI judges moments, hooks and hashtags for this kind of video">ⓘ</span></label>
+          <select id="optNiche"><option value="default">Default (from config)</option></select>
+        </div>
+        <div class="field"><label>Layout</label>
+          <select id="optLayout">
+            <option value="default">Default (from config)</option>
+            <option value="dual">Dual — title + full frame + close-up</option>
+            <option value="blur">Blur — full frame, blurred bars</option>
+            <option value="crop">Crop — full-screen tracking crop</option>
+            <option value="split">Split — facecam on top</option>
+            <option value="auto">Auto</option>
+          </select>
+        </div>
+        <div class="field clipsOnly"><label>Cuts</label>
+          <div class="seg" id="optCuts"><button data-v="both" class="on">Both</button><button data-v="short">Shorts only</button><button data-v="long">TikTok/FB only</button></div>
+        </div>
+        <div class="field clipsOnly"><label>Max clips per video</label>
+          <input type="number" id="optMax" min="1" max="30" placeholder="config default">
+        </div>
+        <label class="check"><input type="checkbox" id="optVoice" checked> AI voice commentary</label>
+        <label class="check"><input type="checkbox" id="optAI" checked> Use Gemini AI</label>
+        <label class="check clipsOnly"><input type="checkbox" id="optRefresh"> Re-pick moments (ignore cached AI picks)</label>
+        <div class="warn hidden" id="noKeyWarn">No Gemini key found in .env — the app will cut around loudness/chat spikes instead.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="align-items:center;margin-bottom:10px"><h2 style="margin:0;flex:1">Jobs</h2><span class="hint" id="jobsHint"></span></div>
+      <div class="jobs" id="jobs"><div class="hint">Nothing yet.</div></div>
+    </div>
+  </aside>
+</main>
+
+<div id="drawer">
+  <div class="dh" id="drawerHead">
+    <span id="drawerDot"></span><span class="t" id="drawerTitle">Log</span>
+    <button class="btn sm danger hidden" id="cancelBtn">Cancel job</button>
+    <span class="hint" id="drawerToggle">▲ show</span>
+  </div>
+  <pre id="log"></pre>
+</div>
+
+<div id="modal" class="hidden"><div class="box"><button class="btn sm x" id="modalX">✕</button><div id="modalBody"></div></div></div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api = async (path, body) => {
+  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+};
+const store = {get(k,d){try{const v=localStorage.getItem("vs_"+k);return v==null?d:JSON.parse(v)}catch{return d}},
+               set(k,v){try{localStorage.setItem("vs_"+k,JSON.stringify(v))}catch{}}};
+function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
+const num = x => x>=1e6?(x/1e6).toFixed(1)+"M":x>=1e3?Math.round(x/1e3)+"K":String(Math.round(x));
+const age = h => h<48?Math.round(h)+" h":Math.round(h/24)+" d";
+const dur = s => {s=Math.round(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
+const fileUrl = rel => "/files/" + rel.split("/").map(encodeURIComponent).join("/");
+
+/* ---------- tabs ---------- */
+function showTab(t){
+  $$("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
+  ["find","make","library"].forEach(x=>$("#tab-"+x).classList.toggle("hidden",x!==t));
+  $("#optCard").classList.toggle("hidden", t==="library");
+  store.set("tab",t);
+  if(t==="library") loadLibrary();
+}
+$$("nav button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+/* ---------- options ---------- */
+const savedNiche = (store.get("opts",{})||{}).niche;
+const opts = Object.assign({mode:"clips",niche:"default",layout:"default",cuts:"both",max:"",voice:true,ai:true,refresh:false}, store.get("opts",{}));
+function seg(id,key){
+  const el=$(id);
+  const paint=()=>el.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===opts[key]));
+  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;opts[key]=b.dataset.v;paint();saveOpts()};
+  paint();
+}
+function saveOpts(){
+  opts.niche=$("#optNiche").value;opts.layout=$("#optLayout").value;opts.max=$("#optMax").value;opts.voice=$("#optVoice").checked;
+  opts.ai=$("#optAI").checked;opts.refresh=$("#optRefresh").checked;
+  $$(".clipsOnly").forEach(e=>e.classList.toggle("hidden",opts.mode==="whole"));
+  store.set("opts",opts);
+}
+seg("#optMode","mode");seg("#optCuts","cuts");
+$("#optLayout").value=opts.layout;$("#optMax").value=opts.max;$("#optVoice").checked=opts.voice;
+$("#optAI").checked=opts.ai;$("#optRefresh").checked=opts.refresh;
+["#optNiche","#optLayout","#optMax","#optVoice","#optAI","#optRefresh"].forEach(s=>$(s).onchange=saveOpts);
+$("#optMode").addEventListener("click",saveOpts);
+saveOpts();
+
+function runBody(sources,label){
+  return {sources,label,whole:opts.mode==="whole",niche:opts.niche||"default",layout:opts.layout,no_voice:!opts.voice,no_ai:!opts.ai,
+          refresh_ai:opts.refresh&&opts.mode!=="whole",cuts:opts.mode==="whole"?"both":opts.cuts,
+          max_clips:opts.mode==="whole"?"":opts.max};
+}
+async function startRun(sources,label){
+  try{const {id}=await api("/api/run",runBody(sources,label));selectJob(id,true);refreshJobs();
+      toast((opts.mode==="whole"?"Whole-video job":"Clip job")+" queued");}
+  catch(e){toast(e.message)}
+}
+
+/* ---------- find ---------- */
+let rows=[], sel=new Set();
+$("#findForm").onsubmit=async e=>{
+  e.preventDefault();
+  if(!$("#q").value.trim()){toast("Type what to search for (any topic)");$("#q").focus();return}
+  const body={query:$("#q").value.trim(),period:$("#period").value,results:$("#nres").value,cc_only:$("#ccOnly").checked,
+              min_minutes:$("#minMin").value,max_minutes:$("#maxMin").value};
+  store.set("find",body);
+  $("#findBtn").disabled=true;$("#findBtn").textContent="Searching…";
+  $("#results").innerHTML='<div class="empty"><span class="dot"></span>Checking views, upload time and licence of each video… (20–60 s)</div>';
+  try{
+    const {id}=await api("/api/find",body);
+    selectJob(id,false);refreshJobs();
+    const j=await waitJob(id);
+    if(j.status!=="done") throw new Error("Search failed — see the log below.");
+    rows=j.result||[];sel.clear();renderRows(body);store.set("findJob",id);
+  }catch(err){$("#results").innerHTML=`<div class="empty">${esc(err.message)}</div>`}
+  $("#findBtn").disabled=false;$("#findBtn").textContent="Search";
+};
+async function waitJob(id){for(;;){const j=await api("/api/jobs/"+id+"?since=999999");if(!["queued","running"].includes(j.status))return j;await new Promise(r=>setTimeout(r,1200))}}
+function licBadge(r){
+  const m={"Creative Commons":["lic-cc","CC — credit added"],"Permitted channel":["lic-permit","Permitted"],"Standard licence":["lic-std","Standard"]}[r.rights]||["lic-std",r.rights];
+  return `<span class="badge ${m[0]}" title="${esc(r.license)}">${m[1]}</span>`;
+}
+function renderRows(body){
+  $("#resultsTitle").textContent=`Results for “${body.query}”`;
+  $("#resultsInfo").textContent=rows.length?`${rows.length} videos · saved to output\\_found`:"";
+  $("#bulk").classList.toggle("hidden",!rows.length);
+  if(!rows.length){$("#results").innerHTML='<div class="empty">Nothing found. Try another search, a longer period, or turn off Creative Commons only.</div>';return}
+  const top=Math.max(...rows.map(r=>r.per_hour));
+  $("#results").innerHTML=`<div class="tablewrap"><table><thead><tr>
+    <th></th><th>#</th><th></th><th>Video</th><th>Views/hour</th><th>Views</th><th>Age</th><th>Length</th><th>Licence</th><th></th></tr></thead><tbody>
+    ${rows.map((r,i)=>`<tr>
+      <td><input type="checkbox" class="rsel" data-i="${i}" ${sel.has(i)?"checked":""} style="accent-color:var(--accent);width:16px;height:16px"></td>
+      <td class="num">${i+1}</td>
+      <td><a href="${esc(r.url)}" target="_blank" rel="noopener"><img class="thumb" loading="lazy" src="https://i.ytimg.com/vi/${esc(r.id)}/mqdefault.jpg" alt=""></a></td>
+      <td><div class="vtitle">${esc(r.title)}</div><div class="vchan">${esc(r.channel)}</div></td>
+      <td class="num ${r.per_hour>=top*.5?"hot":""}">${num(r.per_hour)}</td>
+      <td class="num">${num(r.views)}</td><td class="num">${age(r.hours)}</td><td class="num">${dur(r.duration)}</td>
+      <td>${licBadge(r)}</td>
+      <td><div class="actions">
+        <a class="btn sm" href="${esc(r.url)}" target="_blank" rel="noopener">▶ Watch original</a>
+        <button class="btn sm" data-clip="${i}">✂ Process</button>
+      </div></td></tr>`).join("")}
+    </tbody></table></div>`;
+  $$(".rsel").forEach(c=>c.onchange=()=>{c.checked?sel.add(+c.dataset.i):sel.delete(+c.dataset.i);paintSel()});
+  $$("[data-clip]").forEach(b=>b.onclick=()=>{const r=rows[+b.dataset.clip];startRun([r.url],r.title)});
+  paintSel();
+}
+function paintSel(){
+  $("#selCount").textContent=`${sel.size} selected`;
+  $("#clipSel").disabled=!sel.size;
+  $("#clipSel").textContent=sel.size?`Process ${sel.size} video${sel.size>1?"s":""} (${opts.mode==="whole"?"whole":"clips"})`:"Process selected";
+  $("#selAll").checked=rows.length&&sel.size===rows.length;
+}
+$("#selAll").onchange=e=>{sel=new Set(e.target.checked?rows.map((_,i)=>i):[]);$$(".rsel").forEach(c=>c.checked=sel.has(+c.dataset.i));paintSel()};
+$("#optMode").addEventListener("click",paintSel);
+$("#clipSel").onclick=()=>{
+  const picked=[...sel].sort((a,b)=>a-b).map(i=>rows[i]);
+  // one job per video, so each shows its own progress and a failure doesn't stop the others
+  picked.forEach(r=>startRun([r.url],r.title));
+  sel.clear();$$(".rsel").forEach(c=>c.checked=false);paintSel();
+};
+(()=>{const f=store.get("find",null);if(f){$("#q").value=f.query||"";$("#period").value=f.period||"week";
+  $("#nres").value=f.results||"20";$("#ccOnly").checked=!!f.cc_only;$("#minMin").value=f.min_minutes||"";$("#maxMin").value=f.max_minutes||""}})();
+
+/* ---------- make ---------- */
+$("#makeBtn").onclick=()=>{
+  const lines=$("#sources").value.split(/\r?\n/).map(s=>s.trim().replace(/^"|"$/g,"")).filter(Boolean);
+  if(!lines.length){toast("Paste a link or a file path first");return}
+  lines.forEach(s=>startRun([s],s));
+  $("#sources").value="";
+};
+
+/* ---------- jobs + log ---------- */
+let activeJob=store.get("job",null), logLen=0, drawerOpen=false;
+const jobsSeen={};
+function setDrawer(o){drawerOpen=o;$("#drawer").classList.toggle("open",o);$("#drawerToggle").textContent=o?"▼ hide":"▲ show"}
+$("#drawerHead").onclick=e=>{if(e.target.id!=="cancelBtn")setDrawer(!drawerOpen)};
+function selectJob(id,open){activeJob=id;store.set("job",id);logLen=0;$("#log").innerHTML="";if(open)setDrawer(true);pollLog();paintJobs()}
+let lastJobs=[];
+async function refreshJobs(){
+  try{lastJobs=await api("/api/jobs")}catch{return}
+  paintJobs();
+  for(const j of lastJobs){ // a clip job just finished -> refresh library
+    if(jobsSeen[j.id] && jobsSeen[j.id]!==j.status && j.kind==="clip" && j.status==="done"){toast("Finished: "+j.label);if(!$("#tab-library").classList.contains("hidden"))loadLibrary()}
+    jobsSeen[j.id]=j.status;
+  }
+  const running=lastJobs.filter(j=>["running","queued"].includes(j.status)).length;
+  $("#statusPill").innerHTML=running?`<span class="dot"></span>${running} job${running>1?"s":""} active`:"Idle";
+}
+function paintJobs(){
+  $("#jobsHint").textContent=lastJobs.length?`${lastJobs.length} recent`:"";
+  if(!lastJobs.length){$("#jobs").innerHTML='<div class="hint">Nothing yet.</div>';return}
+  $("#jobs").innerHTML=lastJobs.map(j=>{
+    const t=j.ended&&j.started?Math.round(j.ended-j.started):j.started?Math.round(Date.now()/1000-j.started):0;
+    const st=j.status==="queued"&&j.position?`queued #${j.position+1}`:j.status;
+    return `<div class="job ${j.id===activeJob?"sel":""}" data-id="${j.id}">
+      <div class="jl" title="${esc(j.label)}">${j.kind==="find"?"🔎":"✂️"} ${esc(j.label)}</div>
+      <div class="js"><span class="st ${j.status}">${j.status==="running"?'<span class="dot"></span>':""}${esc(st)}</span><span>${t?dur(t):""}</span></div></div>`}).join("");
+  $$(".job").forEach(el=>el.onclick=()=>selectJob(el.dataset.id,true));
+}
+async function pollLog(){
+  if(!activeJob)return;
+  // re-fetch the last shown line too: download progress updates that line in place
+  const since=Math.max(0,logLen-1);
+  let j;try{j=await api(`/api/jobs/${activeJob}?since=${since}`)}catch{return}
+  if(j.log_len<logLen){logLen=0;$("#log").innerHTML="";return pollLog()}
+  const L=$("#log"),atBottom=L.scrollHeight-L.scrollTop-L.clientHeight<40;
+  if(j.log.length){
+    if(logLen&&L.lastChild)L.lastChild.remove();
+    const frag=document.createDocumentFragment();
+    for(const line of j.log){const d=document.createElement("div");
+      d.className=/ERROR|FAILED|failed|Traceback/.test(line)?"e":/Done ->|Finished/.test(line)?"d":/^\[viralshorts\] (Clip \d|Whole video|Selected)/.test(line)?"k":"";
+      d.textContent=line;frag.appendChild(d)}
+    L.appendChild(frag);
+  }
+  logLen=j.log_len;
+  if(atBottom)L.scrollTop=L.scrollHeight;
+  $("#drawerTitle").textContent=`${j.label} — ${j.status}`;
+  $("#drawerDot").innerHTML=j.status==="running"?'<span class="dot"></span>':"";
+  $("#cancelBtn").classList.toggle("hidden",!["running","queued"].includes(j.status)||j.kind!=="clip");
+}
+$("#cancelBtn").onclick=async()=>{if(activeJob){await api(`/api/jobs/${activeJob}/cancel`,{});refreshJobs();pollLog()}};
+setInterval(refreshJobs,2000);setInterval(pollLog,1000);
+
+/* ---------- library ---------- */
+let lib=[];
+async function loadLibrary(){
+  try{lib=await api("/api/library")}catch(e){$("#library").innerHTML=`<div class="empty">${esc(e.message)}</div>`;return}
+  renderLibrary();
+}
+function renderLibrary(){
+  const f=$("#libFilter").value.toLowerCase().trim(), byScore=$("#libSort").value==="score";
+  const groups=lib.map(v=>({...v,clips:v.clips.filter(c=>!f||[c.title,c.game,c.category,c.hook,v.title].join(" ").toLowerCase().includes(f))}))
+                  .filter(v=>v.clips.length);
+  if(!groups.length){$("#library").innerHTML=`<div class="empty">${lib.length?"No clips match the filter.":"No clips yet — find a viral video or paste a link to get started."}</div>`;return}
+  $("#library").innerHTML=groups.map((v,gi)=>{
+    const clips=byScore?[...v.clips].sort((a,b)=>(b.score||0)-(a.score||0)):v.clips;
+    return `<div class="libgroup"><div class="libhead"><h2>${esc(v.title)}</h2>
+      ${v.source?`<a class="btn sm" href="${esc(v.source)}" target="_blank" rel="noopener">▶ Original video</a>`:
+        v.local_source?`<button class="btn sm" data-osrc="${esc(v.clips[0].folder)}" title="${esc(v.local_source)}">▶ Original file</button>`:""}
+      <button class="btn sm" data-open="${esc(v.folder)}">📂 Folder</button>
+      ${v.plan?`<a class="btn sm" href="${fileUrl(v.folder+"/POSTING_PLAN.md")}" target="_blank">🗓 Posting plan</a>`:""}</div>
+      <div class="grid">${clips.map(c=>{
+        const ci=v.clips.indexOf(c), cov=c.files.cover, vid=c.files.short||c.files.long;
+        const len=c.long?dur(c.long[1]-c.long[0]):c.short?dur(c.short[1]-c.short[0]):"";
+        return `<div class="clip">
+          <div class="cover" data-play="${gi}:${ci}">${cov?`<img loading="lazy" src="${fileUrl(cov)}" alt="">`:`<video src="${vid?fileUrl(vid):""}#t=2" muted preload="metadata" style="width:100%;height:100%;object-fit:cover"></video>`}
+            ${c.score!=null?`<span class="score">${c.score}</span>`:""}<span class="play">▶ Play</span></div>
+          <div class="clipbody">
+            <div class="cliptitle">${esc(c.title)}</div>
+            <div class="meta">${esc([c.whole?"Whole video":"",c.category,c.game,len].filter(Boolean).join(" · "))}</div>
+            ${c.reason?`<div class="meta" title="${esc(c.reason)}" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(c.reason)}</div>`:""}
+            <div class="actions">
+              ${c.source?`<a class="btn sm" href="${esc(c.source)}" target="_blank" rel="noopener" title="Opens the original at this moment">▶ Original source</a>`:
+                c.local_source?`<button class="btn sm" data-osrc="${esc(c.folder)}" title="${esc(c.local_source)}">▶ Original file</button>`:""}
+              <button class="btn sm" data-kit="${gi}:${ci}">📋 Upload kit</button>
+              <button class="btn sm" data-open="${esc(c.folder)}">📂</button>
+            </div></div></div>`}).join("")}</div></div>`}).join("");
+  const get=k=>{const [g,c]=k.split(":").map(Number);return [groups[g],groups[g].clips[c]]};
+  $$("[data-play]").forEach(el=>el.onclick=()=>{const [v,c]=get(el.dataset.play);openPlayer(v,c)});
+  $$("[data-kit]").forEach(el=>el.onclick=()=>{const [v,c]=get(el.dataset.kit);openKit(c)});
+  $$("[data-open]").forEach(el=>el.onclick=()=>api("/api/open",{path:el.dataset.open}).catch(e=>toast(e.message)));
+  wireOsrc();
+}
+function wireOsrc(){$$("[data-osrc]").forEach(el=>el.onclick=()=>api("/api/open_source",{folder:el.dataset.osrc}).then(()=>toast("Opening the original file…")).catch(e=>toast(e.message)))}
+$("#libFilter").oninput=renderLibrary;$("#libSort").onchange=renderLibrary;$("#libRefresh").onclick=loadLibrary;
+$("#openOut").onclick=()=>api("/api/open",{path:""}).catch(e=>toast(e.message));
+
+/* ---------- modal ---------- */
+function modal(html){$("#modalBody").innerHTML=html;$("#modal").classList.remove("hidden")}
+function closeModal(){$("#modal").classList.add("hidden");$("#modalBody").innerHTML=""}
+$("#modalX").onclick=closeModal;$("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+function copyBtn(text,label){return `<button class="btn sm" data-copy="${esc(text)}">📋 ${label}</button>`}
+function wireCopy(){$$("[data-copy]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);toast("Copied")}catch{toast("Copy failed — select the text manually")}})}
+function openPlayer(v,c){
+  const vids=[["short","YouTube Short / Reels"],["long","TikTok / Facebook"]].filter(([k])=>c.files[k]);
+  const tags=(c.hashtags||[]).map(t=>"#"+t).join(" ");
+  modal(`<div class="player">
+    <div>
+      ${vids.length>1?`<div class="seg" id="pv" style="margin-bottom:10px">${vids.map(([k,l],i)=>`<button data-f="${c.files[k]}" class="${i?"":"on"}">${l}</button>`).join("")}</div>`:""}
+      <video id="pvid" controls autoplay playsinline src="${vids.length?fileUrl(c.files[vids[0][0]]):""}"></video>
+    </div>
+    <div style="flex:1;min-width:260px;max-width:420px" class="stack">
+      <div><div class="score" style="position:static;display:inline-block">${c.score??""}</div></div>
+      <h2 style="margin:0">${esc(c.title)}</h2>
+      <div class="meta">${esc([c.category,c.game].filter(Boolean).join(" · "))}</div>
+      ${c.hook?`<div><span class="hint">Hook</span><div>${esc(c.hook)}</div></div>`:""}
+      ${c.reason?`<div><span class="hint">Why it works</span><div>${esc(c.reason)}</div></div>`:""}
+      <div class="actions">
+        ${c.source?`<a class="btn primary sm" href="${esc(c.source)}" target="_blank" rel="noopener">▶ Original source</a>`:
+          c.local_source?`<button class="btn primary sm" data-osrc="${esc(c.folder)}" title="${esc(c.local_source)}">▶ Original file</button>`:""}
+        ${c.files.cover?`<a class="btn sm" href="${fileUrl(c.files.cover)}" target="_blank">🖼 Cover</a>`:""}
+        ${c.files.cover_alt?`<a class="btn sm" href="${fileUrl(c.files.cover_alt)}" target="_blank">🖼 Alt cover</a>`:""}
+        <button class="btn sm" data-open="${esc(c.folder)}">📂 Folder</button>
+      </div>
+      <div><span class="hint">Title</span><div>${esc(c.title)}</div><div style="margin-top:6px">${copyBtn(c.title,"Copy title")}</div></div>
+      <div><span class="hint">TikTok / Instagram caption</span><div style="white-space:pre-wrap">${esc(c.tiktok_caption)} ${esc(tags)}</div>
+        <div style="margin-top:6px">${copyBtn(c.tiktok_caption+" "+tags,"Copy caption")}</div></div>
+      <div><span class="hint">Facebook caption</span><div style="white-space:pre-wrap">${esc(c.facebook_caption)} ${esc(tags)}</div>
+        <div style="margin-top:6px">${copyBtn(c.facebook_caption+" "+tags,"Copy caption")}</div></div>
+    </div></div>`);
+  const pv=$("#pv");
+  if(pv)pv.onclick=e=>{const b=e.target.closest("button");if(!b)return;pv.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));$("#pvid").src=fileUrl(b.dataset.f)};
+  $$("#modal [data-open]").forEach(el=>el.onclick=()=>api("/api/open",{path:el.dataset.open}).catch(e=>toast(e.message)));
+  wireOsrc();wireCopy();
+}
+function openKit(c){
+  modal(`<h2 style="margin-top:0">Upload kit — ${esc(c.title)}</h2>
+    <div class="actions" style="margin-bottom:10px">${copyBtn(c.kit,"Copy all")}
+    ${c.source?`<a class="btn sm" href="${esc(c.source)}" target="_blank" rel="noopener">▶ Original source</a>`:""}</div>
+    <div class="kit">${esc(c.kit||"No upload kit found.")}</div>`);
+  wireCopy();
+}
+
+/* ---------- boot ---------- */
+(async()=>{
+  try{const s=await api("/api/settings");$("#noKeyWarn").classList.toggle("hidden",s.has_key);
+    if(s.discover){if(!store.get("find",null)){$("#period").value=s.discover.period||"week";$("#ccOnly").checked=!!s.discover.creative_commons_only}
+      $("#minMin").placeholder=s.discover.min_minutes??3;$("#maxMin").placeholder=s.discover.max_minutes??240}
+    $("#optMax").placeholder=`config: ${s.max_clips}`;
+    $("#optLayout").options[0].textContent=`Default (${s.layout})`;
+    if(s.niches){const ns=$("#optNiche");ns.options[0].textContent=`Default (${s.niches[s.niche]||s.niche})`;
+      for(const [k,v] of Object.entries(s.niches)){const o=document.createElement("option");o.value=k;o.textContent=v;ns.appendChild(o)}
+      if(savedNiche&&[...ns.options].some(o=>o.value===savedNiche)){ns.value=savedNiche;saveOpts()}}
+  }catch{}
+  const h=location.hash.slice(1), qs=new URLSearchParams(location.search);
+  showTab(qs.get("q")?"find":["find","make","library"].includes(h)?h:store.get("tab","find"));
+  if(qs.get("q")){ // bookmarkable search, e.g. http://127.0.0.1:8765/?q=gta+6&period=today
+    $("#q").value=qs.get("q");if(qs.get("period"))$("#period").value=qs.get("period");
+    $("#findForm").requestSubmit();
+  }else{ // show the last search results again after a reload (while the app keeps running)
+    const last=qs.get("job")||store.get("findJob",null);
+    if(last)api("/api/jobs/"+last+"?since=999999").then(j=>{
+      if(j.status==="done"&&j.result){rows=j.result;$("#q").value=j.label.replace(/^Search: /,"");renderRows(store.get("find",{query:j.label.replace(/^Search: /,"")}))}
+    }).catch(()=>{});
+  }
+  refreshJobs();
+  if(activeJob)pollLog();
+})();
+</script>
+</body>
+</html>
