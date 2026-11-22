@@ -140,3 +140,9 @@ config.yaml          all settings
 You decide what to clip. Only post videos you own or have the rights to use. Creative Commons videos get the
 required credit added to the captions automatically. Reposted clips of other creators can get Content ID claims
 or "unoriginal content" strikes.
+
+## License
+
+[MIT](LICENSE). This covers the ViralShorts code only. The tools it installs (yt-dlp, faster-whisper, ffmpeg,
+edge-tts, OpenCV and others) keep their own licences. The licence also gives no rights to the videos you
+process: those belong to their creators (see Responsible use above).
