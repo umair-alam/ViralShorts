@@ -187,6 +187,14 @@ def _niche_vars(cfg) -> dict:
     return {"editor": n["editor"], "good": n["good"], "bad": n["bad"], "tags": n["tags"]}
 
 
+def _default_call(cfg) -> str:
+    """How the voice refers to the person on screen when streamer_name is empty."""
+    if str(cfg.get("niche") or "auto").lower() == "gaming":
+        return '"bro"'
+    return ('a fitting role word, e.g. "this professor", "the chef", "the guest", "the host", "this coach" '
+            '(say "bro" only for gaming streams)')
+
+
 def _context(info) -> str:
     """Creator metadata: description and tags (help name the game and write titles)."""
     out = []
@@ -278,7 +286,7 @@ def gemini_moments(info, transcript, sig, cfg) -> list[dict]:
         log(f"Gemini analysing {fmt_ts(t0)} - {fmt_ts(t1)} (window {i}/{n_win})")
         prompt = PROMPT.format(
             **_niche_vars(cfg),
-            title=info["title"], streamer=name or "unknown", call=name or '"bro"', context=_context(info),
+            title=info["title"], streamer=name or "unknown", call=name or _default_call(cfg), context=_context(info),
             t0=int(t0), t1=int(t1), k=g["candidates_per_window"],
             smin=c["short"]["min_sec"], smax=c["short"]["max_sec"],
             lmin=c["long"]["min_sec"], lmax=c["long"]["max_sec"],
@@ -445,7 +453,7 @@ def whole_meta(info, transcript, sig, cfg, use_ai=True) -> dict:
         client = genai.Client(api_key=g["api_key"], http_options=types.HttpOptions(api_version="v1beta"))
         log("Gemini writing the hook, titles and captions for the whole video")
         prompt = WHOLE_PROMPT.format(
-            **_niche_vars(cfg), dur=int(dur), title=info["title"], streamer=name or "unknown", call=name or '"bro"',
+            **_niche_vars(cfg), dur=int(dur), title=info["title"], streamer=name or "unknown", call=name or _default_call(cfg),
             context=_context(info),
             reaction_rule=REACTION_ON.replace("inside the short cut", "inside the video")
             if cfg["commentary"].get("reactions") else REACTION_OFF,

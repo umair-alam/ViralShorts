@@ -192,6 +192,10 @@ def _clip_layout(m: dict, lay: dict, info: dict, cfg: dict) -> dict:
     mask = {"mask": lay["mask"]} if lay.get("mask") else {}
     if dual:
         return {"mode": "dual", "keys": tr["keys"], "crop_w": cw, "crop_h": ch, **mask}
+    static = tr.get("active", 1) < 0.05 and str(cfg.get("niche") or "auto").lower() != "gaming"
+    if static and lay.get("fallback", True):  # slides, screen recordings: a moving crop would cut the content
+        log("  almost nothing moves (slides / screen?) -> full-frame blur layout so nothing is cut")
+        return {"mode": "blur", **({"mask": lay["mask"]} if lay.get("mask") else {})}
     if tr["wide"] and lay.get("fallback", True):
         log("  action is spread across the screen -> blur layout for this clip")
         return {"mode": "blur", **({"mask": lay["mask"]} if lay.get("mask") else {})}
