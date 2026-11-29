@@ -48,7 +48,7 @@ def out_dir() -> Path:
 # ---------------- Gemini key (Settings panel) ----------------
 
 ENV_FILE = ROOT / ".env"
-KEY_OK = re.compile(r"^[A-Za-z0-9_\-]{20,200}$")
+KEY_OK = re.compile(r"^[A-Za-z0-9_.\-]{20,200}$")  # newer Google keys look like "AQ.Ab8..."
 
 
 def key_status() -> dict:
@@ -396,7 +396,7 @@ class H(BaseHTTPRequestHandler):
                 ok, msg = test_key(key)
                 return self._json({"ok": ok, "message": msg})
             if key and not KEY_OK.match(key):
-                return self._json({"error": "That doesn't look like an API key (letters, numbers, - and _ only)."}, 400)
+                return self._json({"error": "That doesn't look like an API key (letters, numbers, ., - and _ only)."}, 400)
             if key_status()["source"] == "config.yaml":
                 return self._json({"error": "config.yaml has gemini.api_key set, which overrides .env. "
                                             "Clear it there first (set it to \"\")."}, 409)
