@@ -45,6 +45,55 @@ def out_dir() -> Path:
     return Path(cfg()["output_dir"]).resolve()
 
 
+# ---------------- Gemini key (Settings panel) ----------------
+
+ENV_FILE = ROOT / ".env"
+KEY_OK = re.compile(r"^[A-Za-z0-9_\-]{20,200}$")
+
+
+def key_status() -> dict:
+    """Where the key comes from and its last 4 characters. The full key never leaves this process."""
+    import yaml
+
+    raw = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8")) or {}
+    in_yaml = bool(((raw.get("gemini") or {}).get("api_key") or "").strip())
+    key = cfg()["gemini"]["api_key"]
+    return {"has_key": bool(key), "hint": ("…" + key[-4:]) if key else "",
+            "source": "config.yaml" if in_yaml else (".env" if key else "")}
+
+
+def save_key(key: str) -> None:
+    """Write GEMINI_API_KEY into .env (other lines kept) and use it right away, no restart needed."""
+    lines = ENV_FILE.read_text(encoding="utf-8").splitlines() if ENV_FILE.exists() else []
+    lines = [l for l in lines if not l.strip().startswith("GEMINI_API_KEY=")]
+    if key:
+        lines.append(f"GEMINI_API_KEY={key}")
+    ENV_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if key:
+        os.environ["GEMINI_API_KEY"] = key  # load_dotenv never overrides, and jobs inherit this env
+    else:
+        os.environ.pop("GEMINI_API_KEY", None)
+
+
+def test_key(key: str) -> tuple[bool, str]:
+    """One free metadata call: checks the key works and can use the configured model."""
+    from google import genai
+    from google.genai import types
+
+    model = cfg()["gemini"]["model"]
+    try:
+        client = genai.Client(api_key=key, http_options=types.HttpOptions(api_version="v1beta", timeout=20000))
+        client.models.get(model=model)
+        return True, f"Key works ({model} is available)."
+    except Exception as e:
+        msg = str(e)
+        if "API_KEY_INVALID" in msg or "API key not valid" in msg:
+            return False, "Google rejected this key. Copy it again from aistudio.google.com/apikey."
+        if "PERMISSION_DENIED" in msg or "403" in msg:
+            return False, "The key is valid but not allowed to use Gemini (check the project in AI Studio)."
+        return False, "Could not check the key: " + msg[:200]
+
+
 # ---------------- jobs ----------------
 
 def new_job(kind: str, label: str, **extra) -> dict:
@@ -314,7 +363,7 @@ class H(BaseHTTPRequestHandler):
                                "niche": str(c.get("niche") or "auto").lower(),
                                "niches": {k: v["label"] for k, v in NICHES.items()},
                                "voice": c["commentary"]["enabled"], "discover": c.get("discover", {}),
-                               "output_dir": str(out_dir()), "has_key": bool(c["gemini"]["api_key"])})
+                               "output_dir": str(out_dir()), **key_status()})
         if path == "/api/jobs":
             with LOCK:
                 ids = list(ORDER)[-30:]
@@ -338,6 +387,21 @@ class H(BaseHTTPRequestHandler):
             b = self._body()
         except json.JSONDecodeError:
             return self._json({"error": "bad json"}, 400)
+        if path in ("/api/key", "/api/key/test"):
+            key = str(b.get("key") or "").strip().strip('"').strip("'")
+            if path == "/api/key/test":
+                key = key or cfg()["gemini"]["api_key"]
+                if not key:
+                    return self._json({"error": "No key to test. Paste one first."}, 400)
+                ok, msg = test_key(key)
+                return self._json({"ok": ok, "message": msg})
+            if key and not KEY_OK.match(key):
+                return self._json({"error": "That doesn't look like an API key (letters, numbers, - and _ only)."}, 400)
+            if key_status()["source"] == "config.yaml":
+                return self._json({"error": "config.yaml has gemini.api_key set, which overrides .env. "
+                                            "Clear it there first (set it to \"\")."}, 409)
+            save_key(key)
+            return self._json({"ok": True, **key_status()})
         if path == "/api/find":
             query = (b.get("query") or "").strip()
             if not query:

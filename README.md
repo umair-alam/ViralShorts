@@ -32,9 +32,9 @@ Requires Windows 10/11, Python 3.10+, ffmpeg, and a free Gemini key (an NVIDIA G
 **Full step-by-step instructions and troubleshooting: [SETUP.md](SETUP.md).**
 
 1. `git clone` this repo (or download the ZIP) and double-click `setup.bat`.
-2. Get a free Gemini key at https://aistudio.google.com/apikey and paste it into `.env`:
-   `GEMINI_API_KEY=your-key`
-3. Double-click `ui.bat`.
+2. Double-click `ui.bat`.
+3. Get a free Gemini key at https://aistudio.google.com/apikey and paste it in **⚙ Settings** (it opens by itself
+   the first time). The app tests the key and saves it to `.env` on your PC.
 
 ## App (easiest)
 
@@ -51,6 +51,7 @@ Keep the black window open while you use it.
 - **Library:** every finished clip with its cover, playback of both cuts, captions with copy buttons,
   the upload kit, the posting plan, folder buttons, and **Original source**, which opens the original at
   the exact moment the clip came from (or the original file, for local videos).
+- **⚙ Settings:** paste, test, replace or remove your Gemini API key, without editing any files.
 - **Jobs and log:** jobs run one after another. Watch the live log at the bottom, or cancel a job.
 
 ## Run

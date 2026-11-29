@@ -31,7 +31,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;padding:18p
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
 .field{display:flex;flex-direction:column;gap:5px;min-width:0}
 .field label{font-size:12px;color:var(--muted);font-weight:600}
-input[type=text],input[type=number],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:9px;
+input[type=text],input[type=password],input[type=number],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:9px;
   padding:9px 11px;outline:none;min-width:0}
 input:focus,select:focus,textarea:focus{border-color:var(--accent)}
 textarea{width:100%;min-height:96px;resize:vertical;font-family:Consolas,monospace;font-size:13px}
@@ -119,6 +119,10 @@ aside .card+.card{margin-top:14px}
 .kit{white-space:pre-wrap;font:12.5px/1.5 Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:12px;max-width:640px}
 .toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);
   padding:9px 16px;border-radius:10px;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.keyrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.keyrow input{flex:1 1 260px;font-family:Consolas,monospace}
+.keystat{font-size:13px;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.keystat.ok{border-color:var(--green,#3ecf8e)}.keystat.bad{border-color:var(--red)}
 .warn{border-left:3px solid var(--orange);padding:8px 10px;background:rgba(255,162,58,.07);border-radius:6px;font-size:12px;color:#e6c79f}
 </style>
 </head>
@@ -132,6 +136,7 @@ aside .card+.card{margin-top:14px}
   </nav>
   <div class="spacer"></div>
   <div class="status-pill" id="statusPill"></div>
+  <button class="btn sm" id="settingsBtn" title="Gemini API key and settings">⚙ Settings</button>
 </header>
 
 <main>
@@ -251,7 +256,8 @@ aside .card+.card{margin-top:14px}
         <label class="check"><input type="checkbox" id="optVoice" checked> AI voice commentary</label>
         <label class="check"><input type="checkbox" id="optAI" checked> Use Gemini AI</label>
         <label class="check clipsOnly"><input type="checkbox" id="optRefresh"> Re-pick moments (ignore cached AI picks)</label>
-        <div class="warn hidden" id="noKeyWarn">No Gemini key found in .env — the app will cut around loudness/chat spikes instead.</div>
+        <div class="warn hidden" id="noKeyWarn">No Gemini key yet, so the AI can't pick moments (it falls back to loudness/chat spikes).
+          <button class="btn sm primary" id="addKeyBtn" style="margin-top:6px">Add your API key</button></div>
       </div>
     </div>
     <div class="card">
@@ -503,6 +509,49 @@ $("#libFilter").oninput=renderLibrary;$("#libSort").onchange=renderLibrary;$("#l
 $("#openOut").onclick=()=>api("/api/open",{path:""}).catch(e=>toast(e.message));
 
 /* ---------- modal ---------- */
+// ---------- Settings: Gemini API key ----------
+let keyInfo={has_key:false,hint:"",source:""};
+function keyLine(k){return k.has_key?`✅ Key saved (${esc(k.hint)}) in <code>${esc(k.source)}</code>`:"❌ No key saved yet"}
+function paintKey(k){keyInfo=k;$("#noKeyWarn").classList.toggle("hidden",!!k.has_key)}
+function openSettings(){
+  modal(`<h2 style="margin-top:0">Settings</h2>
+    <div class="field"><label>Gemini API key</label>
+      <div class="keystat" id="keyStat">${keyLine(keyInfo)}</div>
+      <div class="keyrow" style="margin-top:10px">
+        <input type="password" id="keyIn" placeholder="${keyInfo.has_key?"Paste a new key to replace it":"Paste your key (starts with AIza…)"}" autocomplete="off" spellcheck="false">
+        <button class="btn sm" id="keyShow" title="Show / hide">👁</button>
+      </div>
+      <div class="row" style="margin-top:10px;gap:8px">
+        <button class="btn primary" id="keySave">Save key</button>
+        <button class="btn" id="keyTest">Test key</button>
+        ${keyInfo.has_key?'<button class="btn danger" id="keyDel">Remove key</button>':""}
+      </div>
+      <p class="muted" style="font-size:12px;line-height:1.5;margin-bottom:0">
+        Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.
+        It is saved in the <code>.env</code> file on this PC only, never uploaded, and never shown again in full.
+        It works right away, no restart needed.</p>
+    </div>`);
+  const stat=(html,cls)=>{const e=$("#keyStat");e.innerHTML=html;e.className="keystat "+(cls||"")};
+  const busy=(b,on)=>{b.disabled=on};
+  $("#keyShow").onclick=()=>{const i=$("#keyIn");i.type=i.type==="password"?"text":"password"};
+  $("#keyIn").onkeydown=e=>{if(e.key==="Enter")$("#keySave").click()};
+  $("#keyTest").onclick=async e=>{busy(e.target,true);stat("Testing…");
+    try{const r=await api("/api/key/test",{key:$("#keyIn").value});stat((r.ok?"✅ ":"❌ ")+esc(r.message),r.ok?"ok":"bad")}
+    catch(err){stat("❌ "+esc(err.message),"bad")}finally{busy(e.target,false)}};
+  $("#keySave").onclick=async e=>{const k=$("#keyIn").value.trim();if(!k){toast("Paste a key first");return}
+    busy(e.target,true);stat("Checking the key with Google…");
+    try{const t=await api("/api/key/test",{key:k});
+      if(!t.ok){stat("❌ "+esc(t.message)+" Not saved.","bad");return}
+      const r=await api("/api/key",{key:k});paintKey(r);$("#keyIn").value="";
+      stat("✅ Saved and working ("+esc(r.hint)+"). The AI is on for your next job.","ok");toast("API key saved")}
+    catch(err){stat("❌ "+esc(err.message),"bad")}finally{busy(e.target,false)}};
+  const del=$("#keyDel");if(del)del.onclick=async()=>{
+    if(del.dataset.sure!=="1"){del.dataset.sure="1";del.textContent="Click again to remove";return}
+    try{const r=await api("/api/key",{key:""});paintKey(r);openSettings();toast("Key removed")}catch(err){stat("❌ "+esc(err.message),"bad")}};
+  setTimeout(()=>$("#keyIn").focus(),50);
+}
+$("#settingsBtn").onclick=openSettings;$("#addKeyBtn").onclick=openSettings;
+
 function modal(html){$("#modalBody").innerHTML=html;$("#modal").classList.remove("hidden")}
 function closeModal(){$("#modal").classList.add("hidden");$("#modalBody").innerHTML=""}
 $("#modalX").onclick=closeModal;$("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
@@ -551,7 +600,7 @@ function openKit(c){
 
 /* ---------- boot ---------- */
 (async()=>{
-  try{const s=await api("/api/settings");$("#noKeyWarn").classList.toggle("hidden",s.has_key);
+  try{const s=await api("/api/settings");paintKey(s);
     if(s.discover){if(!store.get("find",null)){$("#period").value=s.discover.period||"week";$("#ccOnly").checked=!!s.discover.creative_commons_only}
       $("#minMin").placeholder=s.discover.min_minutes??3;$("#maxMin").placeholder=s.discover.max_minutes??240}
     $("#optMax").placeholder=`config: ${s.max_clips}`;
@@ -562,6 +611,7 @@ function openKit(c){
   }catch{}
   const h=location.hash.slice(1), qs=new URLSearchParams(location.search);
   showTab(qs.get("q")?"find":["find","make","library"].includes(h)?h:store.get("tab","find"));
+  if(h==="settings"||!keyInfo.has_key&&!store.get("keyPrompted",false)){store.set("keyPrompted",true);openSettings()}
   if(qs.get("q")){ // bookmarkable search, e.g. http://127.0.0.1:8765/?q=gta+6&period=today
     $("#q").value=qs.get("q");if(qs.get("period"))$("#period").value=qs.get("period");
     $("#findForm").requestSubmit();

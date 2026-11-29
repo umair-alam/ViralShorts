@@ -40,12 +40,13 @@ The first run downloads about 2 GB of packages.
 ## 4. Add your Gemini key
 
 1. Get a free key at https://aistudio.google.com/apikey.
-2. Open `.env` in Notepad and paste the key:
-   ```
-   GEMINI_API_KEY=your-key-here
-   ```
+2. Double-click **`ui.bat`**. If no key is saved, the **Settings** panel opens by itself (later: the **⚙ Settings**
+   button, top right). Paste the key and press **Save key**. The app checks it with Google first and only saves a
+   working key, and it is used right away, with no restart.
 
-`.env` is git-ignored, so your key is never committed.
+Prefer a file? Open `.env` in Notepad and add `GEMINI_API_KEY=your-key-here`. Both ways write the same file.
+`.env` is git-ignored, so your key is never committed, and the app never shows it again in full (only the last
+4 characters).
 
 ## 5. First run
 
