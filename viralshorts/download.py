@@ -22,6 +22,31 @@ def _ensure_deno_on_path() -> None:
 
 _ensure_deno_on_path()
 
+
+POT_HOME = Path(__file__).resolve().parent.parent / "tools" / "bgutil-pot" / "server"
+
+
+def pot_opts() -> dict:
+    """Point the bgutil PO-token plugin at the copy setup.bat installs. Tokens make YouTube traffic look
+    more like a real browser: fewer 403s and bot checks, though a flagged connection can still need cookies."""
+    if not (POT_HOME / "src" / "generate_once.ts").exists():
+        return {}
+    return {"extractor_args": {"youtubepot-bgutilscript": {"server_home": [str(POT_HOME)]}}}
+
+
+def cookie_opts(setting: str) -> dict:
+    """download.cookies_from_browser: a browser name (firefox, edge, chrome) or a path to a cookies.txt file."""
+    setting = (setting or "").strip().strip('"')
+    if not setting:
+        return {}
+    if setting.lower().endswith(".txt") or Path(setting).is_file():
+        f = Path(setting).expanduser()
+        if not f.is_file():
+            raise RuntimeError(f"Cookies file not found: {f}")
+        return {"cookiefile": str(f)}
+    return {"cookiesfrombrowser": (setting,)}
+
+
 def _format(max_h: int) -> tuple[str, list]:
     """Best video up to max_h. Prefers VP9/H.264 over AV1 (much faster to decode) and plain https
     over HLS (YouTube's HLS 4K is ~6x bigger for no visible gain)."""
@@ -67,9 +92,8 @@ def fetch(source: str, work_root: Path, use_chat: bool, cookies_browser: str = "
 
     import yt_dlp
 
-    base = {"noplaylist": True}
-    if cookies_browser:  # needed for private / login-only videos (e.g. Facebook groups, friends-only)
-        base["cookiesfrombrowser"] = (cookies_browser,)
+    base = {"noplaylist": True, **pot_opts()}
+    base.update(cookie_opts(cookies_browser))  # login-only videos, and YouTube's "confirm you're not a bot"
     try:
         with yt_dlp.YoutubeDL({**base, "quiet": True}) as ydl:
             meta = ydl.extract_info(source, download=False)
@@ -78,6 +102,11 @@ def fetch(source: str, work_root: Path, use_chat: bool, cookies_browser: str = "
         if "facebook" in source.lower() or "fb.watch" in source.lower():
             hint = ("\nFacebook video could not be read. If it is private, in a group, or needs login, set "
                     "download.cookies_from_browser in config.yaml (e.g. firefox or edge) while logged in.")
+        elif "not a bot" in str(e) or "Sign in to confirm" in str(e):
+            hint = ("\nYouTube is asking this connection to sign in. Export your YouTube cookies to a cookies.txt "
+                    "file (a 'Get cookies.txt' browser extension, while logged in to youtube.com) and set "
+                    "download.cookies_from_browser in config.yaml to that file's path. Chrome/Edge cookies "
+                    "can't be read directly on Windows; firefox works too if you use it.")
         raise RuntimeError(f"{e}{hint}") from None
     platform = "youtube" if meta.get("extractor_key", "").lower().startswith("youtube") else \
         meta.get("extractor_key", "web").lower()

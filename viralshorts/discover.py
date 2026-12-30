@@ -5,6 +5,10 @@ standard YouTube licence). Whether you have the rights to clip a video is your d
 Creative Commons videos get the required credit added to the captions automatically.
 """
 import base64
+import os
+import shutil
+import tempfile
+import threading
 import time
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
@@ -48,8 +52,9 @@ def search(query: str, dcfg: dict, cookies_browser: str = "") -> list[dict]:
     url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote(query) + \
           (f"&sp={urllib.parse.quote(sp)}" if sp else "")
     base = {"quiet": True, "no_warnings": True}
-    if cookies_browser:
-        base["cookiesfrombrowser"] = (cookies_browser,)
+    from .download import cookie_opts, pot_opts
+    base.update(pot_opts())
+    base.update(cookie_opts(cookies_browser))
     log(f"Searching YouTube: '{query}' (uploaded this {period}"
         f"{', Creative Commons only' if cc_only else ''})")
     with yt_dlp.YoutubeDL({**base, "extract_flat": True, "playlistend": n * 2}) as ydl:
@@ -59,15 +64,32 @@ def search(query: str, dcfg: dict, cookies_browser: str = "") -> list[dict]:
     ids = list(dict.fromkeys(ids))[:n]
     log(f"Checking {len(ids)} videos (views, upload time, licence)...")
 
+    # yt-dlp rewrites its cookie file when it closes; 6 threads sharing one file read it half-written
+    # ("does not look like a Netscape format cookies file"). Each thread gets its own copy instead.
+    tmp = tempfile.TemporaryDirectory(prefix="vs_cookies_") if base.get("cookiefile") else None
+    local = threading.local()
+
+    def opts():
+        if not tmp:
+            return base
+        if not hasattr(local, "file"):
+            local.file = os.path.join(tmp.name, f"{threading.get_ident()}.txt")
+            shutil.copyfile(base["cookiefile"], local.file)
+        return {**base, "cookiefile": local.file}
+
     def one(vid):
         try:
-            with yt_dlp.YoutubeDL(base) as ydl:
+            with yt_dlp.YoutubeDL(opts()) as ydl:
                 return ydl.extract_info(f"https://www.youtube.com/watch?v={vid}", download=False)
         except Exception:
             return None
 
-    with ThreadPoolExecutor(6) as ex:
-        metas = [m for m in ex.map(one, ids) if m]
+    try:
+        with ThreadPoolExecutor(6) as ex:
+            metas = [m for m in ex.map(one, ids) if m]
+    finally:
+        if tmp:
+            tmp.cleanup()
     now = time.time()
     out = []
     for m in metas:

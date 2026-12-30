@@ -62,7 +62,7 @@ def analyse(src: Path, start: float, end: float, W: int, H: int, crop_w: int, ma
     cwp = max(4, int(round(crop_w * sx)))
     centre = PW / 2
     if len(fr) < 3 or cwp >= PW:
-        return {"wide": False, "keys": [[start, W / 2], [end, W / 2]], "active": 0, "wide_share": 0}
+        return {"wide": False, "keys": [[start, W / 2], [end, W / 2]], "active": 0, "motion": 0, "wide_share": 0}
 
     import cv2
     region = np.ones((ph, PW), np.float32)
@@ -73,7 +73,7 @@ def analyse(src: Path, start: float, end: float, W: int, H: int, crop_w: int, ma
     region[-int(ph * 0.04):] = 0
 
     pull = tc.get("centre_pull", 0.6)
-    targets, fracs, active = [], [], []
+    targets, fracs, active, panning = [], [], [], 0
     xc = np.arange(PW - cwp + 1) + cwp / 2
     prior = pull * ((xc - centre) / centre) ** 2
     for i in range(1, len(fr)):
@@ -83,6 +83,7 @@ def analyse(src: Path, start: float, end: float, W: int, H: int, crop_w: int, ma
         # stays put in the middle, so motion points AWAY from the subject. Hold the centre instead.
         cols = np.sort(col)
         moving_cam = cols[len(cols) // 4] > 0.3 * (col.mean() + 1e-6)
+        panning += moving_cam
         res = np.maximum(col - np.median(col), 0)   # remove leftover global shake
         if moving_cam or res.sum() / (ph * PW) < 0.5:  # camera moving, or nothing local is moving
             targets.append(None)
@@ -124,20 +125,24 @@ def analyse(src: Path, start: float, end: float, W: int, H: int, crop_w: int, ma
 
     frac = np.array(fracs)
     share_active = len(active) / max(1, len(fr) - 1)
+    # anything on screen moving, camera pans included (sports broadcasts follow the ball): only a truly
+    # still picture (slides, screen recordings) is "static"
+    share_motion = (len(active) + panning) / max(1, len(fr) - 1)
     wide_share = float((frac < tc.get("wide_fraction", 0.5)).mean()) if len(frac) else 0.0
     wide = share_active > 0.2 and wide_share > tc.get("wide_share", 0.4)
-    return {"wide": bool(wide), "keys": keys, "active": round(share_active, 2), "wide_share": round(wide_share, 2)}
+    return {"wide": bool(wide), "keys": keys, "active": round(share_active, 2),
+            "motion": round(share_motion, 2), "wide_share": round(wide_share, 2)}
 
 
 def track(src: Path, start: float, end: float, W: int, H: int, crop_w: int, mask, cache_dir: Path,
           tc: dict) -> dict:
     cache = cache_dir / f"track_{start:.2f}_{end:.2f}_{crop_w}.json"
-    if cache.exists():
-        return read_json(cache)
+    if cache.exists() and "motion" in (res := read_json(cache)):
+        return res
     res = analyse(src, start, end, W, H, crop_w, mask, tc)
     cache_dir.mkdir(parents=True, exist_ok=True)
     write_json(cache, res)
-    log(f"  tracking: action in {res['active']:.0%} of samples, spread-out {res['wide_share']:.0%}, "
+    log(f"  tracking: action in {res['active']:.0%} of samples, motion in {res['motion']:.0%}, spread-out {res['wide_share']:.0%}, "
         f"{len(res['keys'])} keyframes{' -> too wide for a crop' if res['wide'] else ''}")
     return res
 

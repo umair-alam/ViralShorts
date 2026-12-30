@@ -35,6 +35,8 @@ transcribe:
 download:
   # For private / login-only videos (Facebook friends-only, groups): a browser you are logged in with.
   # firefox is most reliable on Windows; chrome/edge may need to be fully closed first. "" = off.
+  # Or a path to an exported cookies.txt file (needed when YouTube says "Sign in to confirm you're not a bot"),
+  # e.g. "D:/ViralShorts/cookies.txt" - export it with a "Get cookies.txt LOCALLY" extension while logged in.
   cookies_from_browser: ""
   max_height: 2160            # download up to 4K so the vertical crop stays sharp (1440 / 1080 to save disk)
 

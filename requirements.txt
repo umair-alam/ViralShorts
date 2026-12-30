@@ -1,4 +1,5 @@
 ﻿yt-dlp[default]>=2025.10.22
+bgutil-ytdlp-pot-provider==2.0.2   # keep in step with the tools/bgutil-pot version in setup.bat
 faster-whisper>=1.1.0
 av>=12,<16                  # faster-whisper breaks with PyAV 16+
 google-genai>=1.0.0

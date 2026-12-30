@@ -16,3 +16,6 @@ output/
 Thumbs.db
 desktop.ini
 *.log
+website/
+cookies.txt
+tools/bgutil-pot/
